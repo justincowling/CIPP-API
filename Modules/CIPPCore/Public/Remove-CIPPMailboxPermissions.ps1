@@ -43,7 +43,7 @@ function Remove-CIPPMailboxPermissions {
                     }
                 } catch {
                     $ErrorMsg = "Failed to remove permissions from $MailboxUPN for $AccessUser : $($_.Exception.Message)"
-                    Write-LogMessage -headers $Headers -API $APIName -message $ErrorMsg -sev 'Warn' -tenant $TenantFilter
+                    Write-LogMessage -headers $Headers -API $APIName -message $ErrorMsg -sev 'Warning' -tenant $TenantFilter
                     $Results.Add($ErrorMsg)
                 }
             }
@@ -52,14 +52,6 @@ function Remove-CIPPMailboxPermissions {
             Write-LogMessage -headers $Headers -API $APIName -message $SummaryMsg -Sev 'Info' -tenant $TenantFilter
             return $Results
 
-        } elseif ($userid -eq 'AllUsers') {
-            $Mailboxes = New-ExoRequest -tenantid $TenantFilter -cmdlet 'Get-Mailbox' -Select UserPrincipalName
-            $Mailboxes | ForEach-Object -Parallel {
-                Import-Module '.\Modules\AzBobbyTables'
-                Import-Module '.\Modules\CIPPCore'
-                Write-Host "Removing permissions from mailbox $($_.UserPrincipalName)"
-                Remove-CIPPMailboxPermissions -PermissionsLevel @('FullAccess', 'SendAs', 'SendOnBehalf') -userid $_.UserPrincipalName -AccessUser $using:AccessUser -TenantFilter $using:TenantFilter -APIName $using:APINAME -Headers $using:Headers
-            } -ThrottleLimit 10
         } else {
             $Results = $PermissionsLevel | ForEach-Object {
                 Write-Information "Removing $($_) permissions for $AccessUser on mailbox $userid" -InformationAction Continue
